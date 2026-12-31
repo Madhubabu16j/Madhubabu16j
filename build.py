@@ -5,7 +5,6 @@ Run:  python build.py   -> writes every SVG in assets/
 Each SVG is self-contained (no scripts, no web fonts, logos embedded) so GitHub
 shows it through <img>. Motion is CSS only and turns off for reduced motion.
 """
-import base64
 import math
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -33,9 +32,37 @@ def grad(gid, a, b, x2=1, y2=1):
             f'<stop offset="0" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient>')
 
 
-def logo(name):
-    data = base64.b64encode((ASSETS / f"logo-{name}.png").read_bytes()).decode()
-    return f"data:image/png;base64,{data}"
+# Logos redrawn as vectors (100x100 box) so they stay sharp at any size.
+LOGOS = {
+    "reachsight": """
+      <defs>
+        <linearGradient id="rbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101820"/><stop offset="1" stop-color="#090D12"/></linearGradient>
+        <radialGradient id="rgl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#2EE6C5" stop-opacity=".45"/><stop offset="1" stop-color="#2EE6C5" stop-opacity="0"/></radialGradient>
+        <linearGradient id="rln" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#EEF6F4"/><stop offset=".6" stop-color="#EEF6F4" stop-opacity=".9"/><stop offset="1" stop-color="#EEF6F4" stop-opacity=".2"/></linearGradient>
+      </defs>
+      <rect width="100" height="100" rx="22" fill="url(#rbg)"/>
+      <path d="M12 50 C 30 14, 70 14, 88 50 C 70 86, 30 86, 12 50 Z" fill="none" stroke="#2EE6C5" stroke-width="4.5" stroke-linejoin="round"/>
+      <circle cx="52" cy="50" r="17" fill="url(#rgl)"/>
+      <line x1="6" y1="50" x2="46" y2="50" stroke="url(#rln)" stroke-width="3.2"/>
+      <rect x="22" y="41.5" width="4" height="17" rx="2" fill="#1E786C"/>
+      <rect x="29.5" y="41.5" width="4" height="17" rx="2" fill="#1E786C"/>
+      <rect x="37" y="41.5" width="4" height="17" rx="2" fill="#1E786C"/>
+      <circle cx="52" cy="50" r="7.6" fill="none" stroke="#EEF6F4" stroke-width="3.4"/>
+      <circle cx="52" cy="50" r="4.6" fill="#2EE6C5"/>""",
+    "cryptosunset": """
+      <rect width="100" height="100" rx="22" fill="#2F6AF0"/>
+      <g stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" fill="none">
+        <line x1="50" y1="14" x2="50" y2="28"/>
+        <line x1="17.5" y1="28.5" x2="27.5" y2="38.5"/>
+        <line x1="82.5" y1="28.5" x2="72.5" y2="38.5"/>
+        <line x1="14" y1="69" x2="86" y2="69"/>
+      </g>
+      <path d="M27 69 A23 23 0 0 1 73 69 Z" fill="#FFFFFF"/>""",
+}
+
+
+def logo_svg(name, x, y, size):
+    return f'<svg x="{x}" y="{y}" width="{size}" height="{size}" viewBox="0 0 100 100">{LOGOS[name]}</svg>'
 
 
 # ---------------------------------------------------------------- banner ---
@@ -202,7 +229,7 @@ def card(key, theme):
     </g>
     <rect x="1" y="1" width="{W-2}" height="{H-2}" rx="16" fill="none" stroke="{c['line']}" stroke-width="2"/>
     <line x1="830" y1="40" x2="830" y2="{H-40}" stroke="{c['line']}" stroke-width="2"/>
-    <image href="{logo(key)}" x="48" y="48" width="104" height="104"/>
+    {logo_svg(key, 48, 48, 104)}
     <text class="s kd" x="180" y="68" fill="url(#tg)">{escape(t['kind'])}</text>
     <text class="s nm" x="180" y="108">{escape(t['name'])}</text>
     {lines}{chips}{facts}"""
