@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="180" viewBox="0 0 1280 180" role="img" aria-label="Certifications: SC-500 Cloud and AI Security Engineer Associate, GitHub Advanced Security, AZ-104 Azure Administrator Associate, AZ-900 Azure Fundamentals"><title>Certifications: SC-500 Cloud and AI Security Engineer Associate, GitHub Advanced Security, AZ-104 Azure Administrator Associate, AZ-900 Azure Fundamentals</title><style>
+    .s{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif}
+    .hd{fill:#FFFFFF;font-size:18px;font-weight:500}
+    .code{fill:#FFFFFF;font-size:11px;font-weight:600}
+    .n{fill:#FFFFFF;font-size:14.5px;font-weight:400}
+    .y{fill:#C7D2FE;font-size:13.5px}
+    .in{animation:up .6s cubic-bezier(.2,.8,.2,1) backwards}
+    @keyframes up{from{opacity:0;transform:translateY(10px)}}
+    @media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>
+    <defs><linearGradient id="h0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#6366F1"/></linearGradient><linearGradient id="h1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ADE80"/><stop offset="1" stop-color="#14B8A6"/></linearGradient><linearGradient id="h2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#2563EB"/></linearGradient><linearGradient id="h3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBBF24"/><stop offset="1" stop-color="#F472B6"/></linearGradient>
+      <clipPath id="c"><rect width="1280" height="180" rx="20"/></clipPath>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E3A8A"/><stop offset="0.6" stop-color="#4338CA"/><stop offset="1" stop-color="#7E22CE"/></linearGradient>
+      <radialGradient id="g1" cx="1" cy="0" r="0.5"><stop offset="0" stop-color="#22D3EE" stop-opacity="0.35"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></radialGradient>
+    </defs>
+    <g clip-path="url(#c)">
+      <rect width="1280" height="180" fill="url(#bg)"/><rect width="1280" height="180" fill="url(#g1)"/>
+      <text class="s hd" x="40" y="42">Certifications</text>
+      <g class="in" style="animation-delay:0.00s">
+        <rect x="40" y="62" width="288" height="104" rx="16" fill="#FFFFFF" fill-opacity=".1" stroke="#FFFFFF" stroke-opacity=".22"/>
+        <polygon points="114.0,129.0 88.0,144.0 62.0,129.0 62.0,99.0 88.0,84.0 114.0,99.0" fill="url(#h0)"/>
+        <text class="s code" x="88" y="119" text-anchor="middle">SC-500</text>
+        <text class="s n" x="130" y="104">Cloud and AI Security</text>
+        <text class="s n" x="130" y="123">Engineer Associate</text>
+        <text class="s y" x="130" y="145">Microsoft · 2026</text></g><g class="in" style="animation-delay:0.12s">
+        <rect x="344" y="62" width="288" height="104" rx="16" fill="#FFFFFF" fill-opacity=".1" stroke="#FFFFFF" stroke-opacity=".22"/>
+        <polygon points="418.0,129.0 392.0,144.0 366.0,129.0 366.0,99.0 392.0,84.0 418.0,99.0" fill="url(#h1)"/>
+        <text class="s code" x="392" y="119" text-anchor="middle">GH-500</text>
+        <text class="s n" x="434" y="104">GitHub Advanced</text>
+        <text class="s n" x="434" y="123">Security</text>
+        <text class="s y" x="434" y="145">Microsoft · 2026</text></g><g class="in" style="animation-delay:0.24s">
+        <rect x="648" y="62" width="288" height="104" rx="16" fill="#FFFFFF" fill-opacity=".1" stroke="#FFFFFF" stroke-opacity=".22"/>
+        <polygon points="722.0,129.0 696.0,144.0 670.0,129.0 670.0,99.0 696.0,84.0 722.0,99.0" fill="url(#h2)"/>
+        <text class="s code" x="696" y="119" text-anchor="middle">AZ-104</text>
+        <text class="s n" x="738" y="104">Azure Administrator</text>
+        <text class="s n" x="738" y="123">Associate</text>
+        <text class="s y" x="738" y="145">Microsoft · 2024</text></g><g class="in" style="animation-delay:0.36s">
+        <rect x="952" y="62" width="288" height="104" rx="16" fill="#FFFFFF" fill-opacity=".1" stroke="#FFFFFF" stroke-opacity=".22"/>
+        <polygon points="1026.0,129.0 1000.0,144.0 974.0,129.0 974.0,99.0 1000.0,84.0 1026.0,99.0" fill="url(#h3)"/>
+        <text class="s code" x="1000" y="119" text-anchor="middle">AZ-900</text>
+        <text class="s n" x="1042" y="104">Azure</text>
+        <text class="s n" x="1042" y="123">Fundamentals</text>
+        <text class="s y" x="1042" y="145">Microsoft · 2023</text></g>
+    </g></svg>

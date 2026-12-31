@@ -2,23 +2,20 @@
 
 Run:  python build.py   -> writes every SVG in assets/
 
-Each SVG is self-contained (no scripts, no web fonts, logos embedded) so GitHub
-shows it through <img>. Motion is CSS only and turns off for reduced motion.
+Each SVG is self-contained (no scripts, no web fonts; logos drawn as vectors,
+screenshots embedded) so GitHub shows it through <img>. Every image carries its
+own colourful background, so it looks the same in GitHub's light and dark mode.
+Motion is CSS only and turns off for reduced motion.
 """
+import base64
 import math
 from pathlib import Path
 from xml.sax.saxutils import escape
 
 ASSETS = Path(__file__).parent / "assets"
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
+MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace"
 CALM = "@media (prefers-reduced-motion: reduce){*{animation:none!important}}"
-
-THEMES = {
-    "dark": dict(bg="#0D1117", panel="#161B22", line="#30363D", text="#E6EDF3",
-                 muted="#8B949E", chip="#21262D", wash=".16"),
-    "light": dict(bg="#FFFFFF", panel="#FFFFFF", line="#D0D7DE", text="#1F2328",
-                  muted="#59636E", chip="#F6F8FA", wash=".10"),
-}
 
 
 def svg(w, h, title, style, body):
@@ -27,9 +24,18 @@ def svg(w, h, title, style, body):
             f'<title>{escape(title)}</title><style>{style}{CALM}</style>{body}</svg>')
 
 
-def grad(gid, a, b, x2=1, y2=1):
-    return (f'<linearGradient id="{gid}" x1="0" y1="0" x2="{x2}" y2="{y2}">'
-            f'<stop offset="0" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient>')
+def grad(gid, stops, x2=1, y2=1):
+    s = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in stops)
+    return f'<linearGradient id="{gid}" x1="0" y1="0" x2="{x2}" y2="{y2}">{s}</linearGradient>'
+
+
+def glow(gid, cx, cy, r, color, op):
+    return (f'<radialGradient id="{gid}" cx="{cx}" cy="{cy}" r="{r}"><stop offset="0" stop-color="{color}" '
+            f'stop-opacity="{op}"/><stop offset="1" stop-color="{color}" stop-opacity="0"/></radialGradient>')
+
+
+def jpg(name):
+    return "data:image/jpeg;base64," + base64.b64encode((ASSETS / "shots" / name).read_bytes()).decode()
 
 
 # Logos redrawn as vectors (100x100 box) so they stay sharp at any size.
@@ -66,93 +72,83 @@ def logo_svg(name, x, y, size):
 
 
 # ---------------------------------------------------------------- banner ---
-# One file for both themes: a dark rounded card with transparent corners.
-# Right side: the areas of cloud security around a shield, each in its colour.
-AREAS = [("Identity", "#A371F7"), ("Network", "#58A6FF"), ("Data", "#F778BA"),
-         ("Workloads", "#3FB950"), ("Posture", "#E3B341"), ("Threats", "#FF7B72")]
+AREAS = [("Identity", "#C4B5FD"), ("Network", "#93C5FD"), ("Data", "#F9A8D4"),
+         ("Workloads", "#86EFAC"), ("Posture", "#FDE68A"), ("Threats", "#FCA5A5")]
 
 
 def banner():
-    W, H = 1280, 380
-    cx, cy, R = 1000, 190, 140
+    W, H = 1280, 250
+    cx, cy, R = 1040, 125, 140
     style = f"""
     .s{{font-family:{SANS}}}
-    .name{{font-size:82px;font-weight:800;letter-spacing:-.02em}}
-    .role{{font-size:28px;font-weight:700}}
+    .name{{fill:#FFFFFF;font-size:50px;font-weight:600;letter-spacing:-.01em}}
+    .role{{fill:#E0E7FF;font-size:20px;font-weight:400}}
     .a1,.a2,.a3{{animation:up .7s cubic-bezier(.2,.8,.2,1) backwards}} .a2{{animation-delay:.15s}} .a3{{animation-delay:.3s}}
-    .ring{{fill:none;stroke:url(#rg);stroke-width:3;stroke-dasharray:10 12;animation:flow 1.6s linear infinite}}
-    .spoke{{stroke-width:1.5;stroke-dasharray:3 5;opacity:.55}}
-    .lbl{{font-size:14px;font-weight:700}}
+    .ring{{fill:none;stroke:#FFFFFF;stroke-opacity:.55;stroke-width:3;stroke-dasharray:10 12;animation:flow 1.6s linear infinite}}
+    .lbl{{font-size:15px;font-weight:600;fill:#1E1B4B}}
     .halo{{animation:glow 6s ease-in-out infinite;opacity:0}}
-    .ctx{{fill:#FFFFFF;font-size:16px;font-weight:800}}
-    .sub{{fill:#9FB3C8;font-size:12px}}
+    .ctx{{fill:#FFFFFF;font-size:17px;font-weight:600}}
+    .sub{{fill:#E0E7FF;font-size:13px}}
     .spin{{animation:spin 8s linear infinite;transform-origin:{cx}px {cy}px}}
     .beat{{animation:beat 2.4s ease-in-out infinite;transform-origin:{cx}px {cy - 8}px}}
     @keyframes up{{from{{opacity:0;transform:translateY(12px)}}}}
     @keyframes flow{{to{{stroke-dashoffset:-44}}}}
     @keyframes spin{{to{{transform:rotate(360deg)}}}}
-    @keyframes glow{{0%,100%{{opacity:0}}8%{{opacity:.9}}20%{{opacity:0}}}}
+    @keyframes glow{{0%,100%{{opacity:0}}8%{{opacity:1}}20%{{opacity:0}}}}
     @keyframes beat{{0%,100%{{transform:scale(1)}}50%{{transform:scale(1.06)}}}}
     """
     nodes = ""
     for i, (label, col) in enumerate(AREAS):
-        ang = -90 + i * 360 / len(AREAS)
+        ang = -90 + i * 60
         x = cx + R * math.cos(math.radians(ang))
         y = cy + R * math.sin(math.radians(ang))
-        w = 26 + len(label) * 8.8
-        delay = i * 8 / len(AREAS)
-        nodes += (f'<line class="spoke" x1="{cx}" y1="{cy}" x2="{x:.1f}" y2="{y:.1f}" stroke="{col}"/>'
-                  f'<rect class="halo" style="animation-delay:{delay:.2f}s" x="{x - w/2 - 6:.1f}" y="{y - 23:.1f}" '
-                  f'width="{w + 12:.1f}" height="46" rx="15" fill="{col}" fill-opacity=".25"/>'
-                  f'<rect x="{x - w/2:.1f}" y="{y - 17:.1f}" width="{w:.1f}" height="34" rx="11" fill="#0F1530"/>'
-                  f'<rect x="{x - w/2:.1f}" y="{y - 17:.1f}" width="{w:.1f}" height="34" rx="11" '
-                  f'fill="{col}" fill-opacity=".18" stroke="{col}" stroke-width="2"/>'
-                  f'<text class="s lbl" x="{x:.1f}" y="{y + 5:.1f}" text-anchor="middle" fill="{col}">{label}</text>')
-    shield = f"M{cx} {cy-44} l32 12 v20 c0 22 -14 37 -32 44 c-18 -7 -32 -22 -32 -44 v-20 z"
+        w = 30 + len(label) * 9.2
+        nodes += (f'<line x1="{cx}" y1="{cy}" x2="{x:.1f}" y2="{y:.1f}" stroke="#FFFFFF" stroke-opacity=".3" stroke-width="1.5" stroke-dasharray="3 5"/>'
+                  f'<rect class="halo" style="animation-delay:{i * 8 / 6:.2f}s" x="{x - w/2 - 7:.1f}" y="{y - 21:.1f}" '
+                  f'width="{w + 14:.1f}" height="42" rx="16" fill="#FFFFFF" fill-opacity=".45"/>'
+                  f'<rect x="{x - w/2:.1f}" y="{y - 14:.1f}" width="{w:.1f}" height="28" rx="10" fill="{col}"/>'
+                  f'<text class="s lbl" x="{x:.1f}" y="{y + 4.5:.1f}" text-anchor="middle">{label}</text>')
+    shield = f"M{cx} {cy-46} l34 13 v21 c0 23 -15 39 -34 46 c-19 -7 -34 -23 -34 -46 v-21 z"
     body = f"""
     <defs>
-      <clipPath id="c"><rect width="{W}" height="{H}" rx="18"/></clipPath>
-      {grad("bg", "#0B1026", "#0D1117")}
-      {grad("nm", "#FFFFFF", "#9CC7FF", 1, 0)}
-      {grad("rl", "#39D0B8", "#58A6FF", 1, 0)}
-      {grad("rg", "#A371F7", "#39D0B8")}
-      {grad("sh", "#58A6FF", "#A371F7")}
-      <radialGradient id="g1" cx=".8" cy=".5" r=".42"><stop offset="0" stop-color="#1F6FEB" stop-opacity=".35"/><stop offset="1" stop-color="#1F6FEB" stop-opacity="0"/></radialGradient>
-      <radialGradient id="g2" cx=".12" cy="1" r=".5"><stop offset="0" stop-color="#A371F7" stop-opacity=".28"/><stop offset="1" stop-color="#A371F7" stop-opacity="0"/></radialGradient>
-      <radialGradient id="g3" cx=".45" cy="0" r=".4"><stop offset="0" stop-color="#39D0B8" stop-opacity=".16"/><stop offset="1" stop-color="#39D0B8" stop-opacity="0"/></radialGradient>
+      <clipPath id="c"><rect width="{W}" height="{H}" rx="20"/></clipPath>
+      {grad("bg", [(0, "#4C1D95"), (.5, "#3730A3"), (1, "#0E7490")])}
+      {glow("g1", .85, .45, .45, "#22D3EE", .45)}
+      {glow("g2", .1, 1, .55, "#EC4899", .45)}
+      {glow("g3", .45, 0, .4, "#A78BFA", .5)}
+      {grad("sh", [(0, "#FFFFFF"), (1, "#C7D2FE")])}
     </defs>
     <g clip-path="url(#c)">
       <rect width="{W}" height="{H}" fill="url(#bg)"/>
       <rect width="{W}" height="{H}" fill="url(#g1)"/>
       <rect width="{W}" height="{H}" fill="url(#g2)"/>
       <rect width="{W}" height="{H}" fill="url(#g3)"/>
-      <circle class="ring" cx="{cx}" cy="{cy}" r="{R}"/>
-      <g class="spin"><circle cx="{cx}" cy="{cy - R}" r="7" fill="#FFFFFF"/></g>
+      <g transform="translate({cx} {cy}) scale(.72) translate({-cx} {-cy})"><circle class="ring" cx="{cx}" cy="{cy}" r="{R}"/>
+      <g class="spin"><circle cx="{cx}" cy="{cy - R}" r="8" fill="#FFFFFF"/></g>
       {nodes}
       <g class="beat"><path d="{shield}" fill="url(#sh)"/>
-      <path d="M{cx-13} {cy-6} l9 9 l17 -18" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
-      <text class="s ctx" x="{cx}" y="{cy + 50}" text-anchor="middle">Cloud security</text>
-      <text class="s sub" x="{cx}" y="{cy + 67}" text-anchor="middle">Azure · Google Cloud · AWS</text>
-      <text class="s name a1" x="66" y="185" fill="url(#nm)">Madhu Babu</text>
-      <text class="s role a2" x="70" y="236" fill="url(#rl)">Senior Cloud Security Engineer</text>
+      <path d="M{cx-14} {cy-6} l10 10 l18 -19" fill="none" stroke="#4338CA" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <text class="s ctx" x="{cx}" y="{cy + 54}" text-anchor="middle">Cloud security</text>
+      </g>
+      <text class="s name a1" x="60" y="122">Madhu Babu</text>
+      <text class="s role a2" x="62" y="160">Senior Cloud Security Engineer</text>
       <g class="a3">
-        <rect x="70" y="262" width="74" height="6" rx="3" fill="#A371F7"/>
-        <rect x="150" y="262" width="40" height="6" rx="3" fill="#58A6FF"/>
-        <rect x="196" y="262" width="22" height="6" rx="3" fill="#39D0B8"/>
+        <rect x="70" y="182" width="56" height="4" rx="2.5" fill="#F9A8D4"/>
+        <rect x="124" y="182" width="30" height="4" rx="2.5" fill="#FDE68A"/>
+        <rect x="162" y="182" width="18" height="4" rx="2.5" fill="#86EFAC"/>
       </g>
     </g>"""
     return svg(W, H, "Madhu Babu, Senior Cloud Security Engineer", style, body)
 
 
 # --------------------------------------------------------------- buttons ---
-# Same colours in both themes, so one file each.
-def button(label, icon, a, b):
-    W, H = 210, 52
-    style = f".s{{font-family:{SANS}}} .t{{fill:#FFFFFF;font-size:18px;font-weight:800}}"
-    body = (f'<defs>{grad("b", a, b, 1, 0)}</defs>'
-            f'<rect width="{W}" height="{H}" rx="14" fill="url(#b)"/>'
-            f'<g transform="translate(28 15) scale(.92)" fill="#FFFFFF">{icon}</g>'
-            f'<text class="s t" x="{W/2 + 14}" y="33" text-anchor="middle">{label}</text>')
+def button(label, icon, a, b, W=170):
+    H = 40
+    style = f".s{{font-family:{SANS}}} .t{{fill:#FFFFFF;font-size:15px;font-weight:500}}"
+    body = (f'<defs>{grad("b", [(0, a), (1, b)], 1, 0)}</defs>'
+            f'<rect width="{W}" height="{H}" rx="20" fill="url(#b)"/>'
+            f'<g transform="translate(22 12) scale(.66)" fill="#FFFFFF">{icon}</g>'
+            f'<text class="s t" x="{W/2 + 10}" y="25.5" text-anchor="middle">{label}</text>')
     return svg(W, H, label, style, body)
 
 
@@ -165,119 +161,149 @@ ICON_IN = ('<path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2
            'v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13'
            ' 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79'
            ' 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/>')
+ICON_GH = ('<path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7'
+           '.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2'
+           '-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.7 1.7.3 2.9.1 3.2.8.8 1.2'
+           ' 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/>')
 
 
-# ----------------------------------------------------------------- cards ---
+# ----------------------------------------------------------------- tools ---
 TOOLS = {
     "reachsight": dict(
-        name="ReachSight", kind="Attack path analysis · AWS · Azure · Google Cloud",
-        colors=("#14B8A6", "#3B82F6"),
-        lines=["Shows which servers the internet can actually reach, AI workloads first,",
-               "and names the one rule that closes each path."],
-        facts=[("1,000,000", "networks cross-checked"), ("0", "disagreements"), ("12 / 12", "planted bugs caught")],
-        chips=["Python", "Offline", "Read-only", "Terraform plans"]),
+        name="ReachSight", num="Tool 1 of 2",
+        tagline=["Which servers can the internet", "actually reach?"],
+        bg=[(0, "#042F2E"), (.55, "#0F3B57"), (1, "#1E1B4B")], accent="#2EE6C5", glow2="#3B82F6",
+        shot="reachsight.jpg", shot_title="ReachSight",
+        points=[("Every internet-facing resource", "VMs, load balancers, gateways, port-forwards"),
+                ("Traced gate by gate", "routes, peering, firewalls, NSGs, security groups"),
+                ("The one rule that closes it", "proven by re-running the analysis without it"),
+                ("AI agent escape routes", "where a prompt-injected agent could send data")],
+        foot="AWS · Azure · Google Cloud · 1,000,000 networks cross-checked, 0 disagreements"),
     "cryptosunset": dict(
-        name="CryptoSunset", kind="Post-quantum readiness · Certificates",
-        colors=("#F59E0B", "#EF4444"),
-        lines=["Finds the certificates that normal renewal won't move to post-quantum",
-               "cryptography before NIST's 2035 deadline, and what to fix first."],
-        facts=[("1,003,520", "certificates checked"), ("0", "differences vs OpenSSL"), ("6", "sources: clouds, K8s, Windows")],
-        chips=["Python", "Offline", "Never opens private keys", "MIT"]),
+        name="CryptoSunset", num="Tool 2 of 2",
+        tagline=["Which certificates won't be", "post-quantum ready by 2035?"],
+        bg=[(0, "#1E1B4B"), (.45, "#6D28D9"), (.8, "#DB2777"), (1, "#F97316")], accent="#FDBA74", glow2="#FACC15",
+        shot="cryptosunset.jpg", shot_title="CryptoSunset",
+        points=[("What expiry dashboards miss", "25-year CAs, renewals that kept the old key"),
+                ("A clear fix-first order", "what to replace now, what needs a decision"),
+                ("Reads every source", "AWS, Azure Key Vault, Google Cloud, Kubernetes, Windows"),
+                ("Never touches a private key", "offline and read-only")],
+        foot="1,003,520 real certificates checked against OpenSSL · 0 differences"),
 }
 
 
-def card(key, theme):
-    t, c = TOOLS[key], THEMES[theme]
-    a, b = t["colors"]
+def tool_card(key):
+    t = TOOLS[key]
     W, H = 1280, 300
+    ac = t["accent"]
     style = f"""
-    .s{{font-family:{SANS}}}
-    .nm{{fill:{c['text']};font-size:34px;font-weight:800}}
-    .kd{{font-size:15px;font-weight:700}}
-    .tx{{fill:{c['muted']};font-size:18px}}
-    .big{{font-size:30px;font-weight:800}}
-    .sm{{fill:{c['muted']};font-size:13.5px}}
-    .ch{{font-size:13px;font-weight:600}}
+    .s{{font-family:{SANS}}} .m{{font-family:{MONO}}}
+    .num{{fill:{ac};font-size:13px;font-weight:600;letter-spacing:.08em}}
+    .nm{{fill:#FFFFFF;font-size:32px;font-weight:600}}
+    .tg{{fill:#E2E8F0;font-size:17px;font-weight:400}}
+    .pl{{fill:#FFFFFF;font-size:15px;font-weight:500}}
+    .pd{{fill:#CBD5E1;font-size:12.5px}}
+    .ft{{fill:#CBD5E1;font-size:12px}}
+    .wt{{fill:#94A3B8;font-size:13px}}
     .in{{animation:up .6s cubic-bezier(.2,.8,.2,1) backwards}}
-    .f1{{animation-delay:.15s}} .f2{{animation-delay:.3s}} .f3{{animation-delay:.45s}}
+    .p1{{animation-delay:.1s}} .p2{{animation-delay:.2s}} .p3{{animation-delay:.3s}} .p4{{animation-delay:.4s}}
+    .win{{animation:rise .9s cubic-bezier(.2,.8,.2,1) .2s backwards}}
     @keyframes up{{from{{opacity:0;transform:translateY(10px)}}}}
+    @keyframes rise{{from{{opacity:0;transform:translateY(24px)}}}}
     """
-    facts = ""
-    for i, (big, small) in enumerate(t["facts"]):
-        y = 76 + i * 72
-        facts += (f'<g class="in f{i+1}"><text class="s big" x="870" y="{y}" fill="url(#tg)">{escape(big)}</text>'
-                  f'<text class="s sm" x="870" y="{y+22}">{escape(small)}</text></g>')
-    chips, cx = "", 180
-    for ch in t["chips"]:
-        w = 20 + len(ch) * 7.6
-        chips += (f'<rect x="{cx}" y="228" width="{w:.0f}" height="30" rx="15" fill="{a}" fill-opacity="{c["wash"]}" stroke="{a}" stroke-opacity=".5"/>'
-                  f'<text class="s ch" x="{cx + w/2:.0f}" y="248" text-anchor="middle" fill="{c["text"]}">{escape(ch)}</text>')
-        cx += w + 10
-    lines = "".join(f'<text class="s tx" x="180" y="{148 + i*28}">{escape(l)}</text>' for i, l in enumerate(t["lines"]))
+    points = ""
+    for i, (lead, det) in enumerate(t["points"][:3]):
+        y = 148 + i * 40
+        points += (f'<g class="in p{i+1}"><rect x="40" y="{y - 13}" width="16" height="16" rx="5" fill="{ac}"/>'
+                   f'<path d="M44 {y - 5} l3 3 l6 -7" fill="none" stroke="#0F172A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+                   f'<text class="s pl" x="66" y="{y}">{escape(lead)}</text>'
+                   f'<text class="s pd" x="66" y="{y + 16}">{escape(det)}</text></g>')
+    # screenshot window, right side
+    wx, wy, ww = 840, 14, 400
+    sh = round(ww * 860 / 1400)  # both screenshots stored at ~1400 wide, ratio kept
+    if key == "cryptosunset":
+        sh = round(ww * 892 / 1400)
+    bar = 24
+    win = f"""<g class="win">
+      <rect x="{wx + 10}" y="{wy + 16}" width="{ww}" height="{sh + bar}" rx="14" fill="#000000" fill-opacity=".35"/>
+      <clipPath id="wc"><rect x="{wx}" y="{wy}" width="{ww}" height="{sh + bar}" rx="14"/></clipPath>
+      <g clip-path="url(#wc)">
+        <rect x="{wx}" y="{wy}" width="{ww}" height="{bar}" fill="#1F2937"/>
+        <circle cx="{wx + 22}" cy="{wy + 14}" r="5" fill="#FF5F57"/><circle cx="{wx + 36}" cy="{wy + 14}" r="5" fill="#FEBC2E"/>
+        <circle cx="{wx + 52}" cy="{wy + 14}" r="5" fill="#28C840"/>
+        <text class="s wt" x="{wx + ww/2}" y="{wy + 18}" text-anchor="middle">{t['shot_title']}</text>
+        <image href="{jpg(t['shot'])}" x="{wx}" y="{wy + bar}" width="{ww}" height="{sh}" preserveAspectRatio="xMidYMin slice"/>
+      </g>
+      <rect x="{wx}" y="{wy}" width="{ww}" height="{sh + bar}" rx="14" fill="none" stroke="#FFFFFF" stroke-opacity=".25" stroke-width="1.5"/>
+    </g>"""
     body = f"""
     <defs>
-      {grad("tg", a, b, 1, 0)}
-      <radialGradient id="wash" cx="0" cy="0" r="1"><stop offset="0" stop-color="{a}" stop-opacity="{c['wash']}"/><stop offset=".6" stop-color="{b}" stop-opacity="0"/></radialGradient>
-      <radialGradient id="wash2" cx="1" cy="1" r=".7"><stop offset="0" stop-color="{b}" stop-opacity="{c['wash']}"/><stop offset="1" stop-color="{b}" stop-opacity="0"/></radialGradient>
-      <clipPath id="cc"><rect x="1" y="1" width="{W-2}" height="{H-2}" rx="16"/></clipPath>
+      <clipPath id="c"><rect width="{W}" height="{H}" rx="20"/></clipPath>
+      {grad("bg", t["bg"])}
+      {glow("g1", .9, .1, .5, t["glow2"], .35)}
+      {glow("g2", 0, 1, .5, ac, .25)}
     </defs>
-    <rect x="1" y="1" width="{W-2}" height="{H-2}" rx="16" fill="{c['panel']}"/>
-    <g clip-path="url(#cc)">
-      <rect width="{W}" height="{H}" fill="url(#wash)"/>
-      <rect width="{W}" height="{H}" fill="url(#wash2)"/>
-      <rect width="{W}" height="6" fill="url(#tg)"/>
-    </g>
-    <rect x="1" y="1" width="{W-2}" height="{H-2}" rx="16" fill="none" stroke="{c['line']}" stroke-width="2"/>
-    <line x1="830" y1="40" x2="830" y2="{H-40}" stroke="{c['line']}" stroke-width="2"/>
-    {logo_svg(key, 48, 48, 104)}
-    <text class="s kd" x="180" y="68" fill="url(#tg)">{escape(t['kind'])}</text>
-    <text class="s nm" x="180" y="108">{escape(t['name'])}</text>
-    {lines}{chips}{facts}"""
-    return svg(W, H, f"{t['name']}: {' '.join(t['lines'])}", style, body)
+    <g clip-path="url(#c)">
+      <rect width="{W}" height="{H}" fill="url(#bg)"/>
+      <rect width="{W}" height="{H}" fill="url(#g1)"/>
+      <rect width="{W}" height="{H}" fill="url(#g2)"/>
+      {win}
+      {logo_svg(key, 40, 26, 42)}
+      <text class="s num" x="94" y="40">{t['num'].upper()}</text>
+      <text class="s nm" x="92" y="68">{t['name']}</text>
+      <text class="s tg" x="40" y="106">{escape(t['tagline'][0] + ' ' + t['tagline'][1])}</text>
+      {points}
+      <text class="m ft" x="40" y="276">{escape(t['foot'])}</text>
+    </g>"""
+    return svg(W, H, f"{t['name']}: {' '.join(t['tagline'])}", style, body)
 
 
 # ----------------------------------------------------------------- certs ---
 CERTS = [
-    ("SC-500", "Cloud and AI Security", "Engineer Associate", "2026", ("#A371F7", "#3B82F6")),
-    ("GH-500", "GitHub Advanced", "Security", "2026", ("#2DA44E", "#14B8A6")),
-    ("AZ-104", "Azure Administrator", "Associate", "2024", ("#0078D4", "#38BDF8")),
-    ("AZ-900", "Azure", "Fundamentals", "2023", ("#F59E0B", "#EC4899")),
+    ("SC-500", "Cloud and AI Security", "Engineer Associate", "2026", ("#A78BFA", "#6366F1")),
+    ("GH-500", "GitHub Advanced", "Security", "2026", ("#4ADE80", "#14B8A6")),
+    ("AZ-104", "Azure Administrator", "Associate", "2024", ("#38BDF8", "#2563EB")),
+    ("AZ-900", "Azure", "Fundamentals", "2023", ("#FBBF24", "#F472B6")),
 ]
 
 
-def certs(theme):
-    c = THEMES[theme]
-    W, H = 1280, 210
+def certs():
+    W, H = 1280, 180
     style = f"""
     .s{{font-family:{SANS}}}
-    .hd{{fill:{c['text']};font-size:20px;font-weight:800}}
-    .code{{fill:#FFFFFF;font-size:13px;font-weight:800}}
-    .n{{fill:{c['text']};font-size:15px;font-weight:600}}
-    .y{{fill:{c['muted']};font-size:13px}}
+    .hd{{fill:#FFFFFF;font-size:18px;font-weight:500}}
+    .code{{fill:#FFFFFF;font-size:11px;font-weight:600}}
+    .n{{fill:#FFFFFF;font-size:14.5px;font-weight:400}}
+    .y{{fill:#C7D2FE;font-size:13.5px}}
     .in{{animation:up .6s cubic-bezier(.2,.8,.2,1) backwards}}
     @keyframes up{{from{{opacity:0;transform:translateY(10px)}}}}
     """
     defs, tiles = "", ""
     tw, gap, x0 = 288, 16, 40
     for i, (code, l1, l2, yr, (a, b)) in enumerate(CERTS):
-        defs += grad(f"h{i}", a, b)
+        defs += grad(f"h{i}", [(0, a), (1, b)])
         x = x0 + i * (tw + gap)
-        hx, hy = x + 54, 127
-        hexp = " ".join(f"{hx + 38*math.cos(math.radians(d)):.1f},{hy + 38*math.sin(math.radians(d)):.1f}"
+        hx, hy = x + 48, 114
+        hexp = " ".join(f"{hx + 30*math.cos(math.radians(d)):.1f},{hy + 30*math.sin(math.radians(d)):.1f}"
                         for d in range(30, 390, 60))
         tiles += f"""<g class="in" style="animation-delay:{i*.12:.2f}s">
-        <rect x="{x}" y="68" width="{tw}" height="118" rx="14" fill="{c['bg']}" stroke="{c['line']}" stroke-width="2"/>
-        <rect x="{x + 14}" y="68" width="{tw - 28}" height="4" rx="2" fill="url(#h{i})"/>
+        <rect x="{x}" y="62" width="{tw}" height="104" rx="16" fill="#FFFFFF" fill-opacity=".1" stroke="#FFFFFF" stroke-opacity=".22"/>
         <polygon points="{hexp}" fill="url(#h{i})"/>
         <text class="s code" x="{hx}" y="{hy + 5}" text-anchor="middle">{code}</text>
-        <text class="s n" x="{x + 104}" y="112">{escape(l1)}</text>
-        <text class="s n" x="{x + 104}" y="132">{escape(l2)}</text>
-        <text class="s y" x="{x + 104}" y="156">Microsoft · {yr}</text></g>"""
+        <text class="s n" x="{x + 90}" y="104">{escape(l1)}</text>
+        <text class="s n" x="{x + 90}" y="123">{escape(l2)}</text>
+        <text class="s y" x="{x + 90}" y="145">Microsoft · {yr}</text></g>"""
     body = f"""
-    <defs>{defs}</defs>
-    <rect x="1" y="1" width="{W-2}" height="{H-2}" rx="16" fill="{c['panel']}" stroke="{c['line']}" stroke-width="2"/>
-    <text class="s hd" x="40" y="46">Certifications</text>
-    {tiles}"""
+    <defs>{defs}
+      <clipPath id="c"><rect width="{W}" height="{H}" rx="20"/></clipPath>
+      {grad("bg", [(0, "#1E3A8A"), (.6, "#4338CA"), (1, "#7E22CE")])}
+      {glow("g1", 1, 0, .5, "#22D3EE", .35)}
+    </defs>
+    <g clip-path="url(#c)">
+      <rect width="{W}" height="{H}" fill="url(#bg)"/><rect width="{W}" height="{H}" fill="url(#g1)"/>
+      <text class="s hd" x="40" y="42">Certifications</text>
+      {tiles}
+    </g>"""
     return svg(W, H, "Certifications: SC-500 Cloud and AI Security Engineer Associate, GitHub Advanced Security, "
                "AZ-104 Azure Administrator Associate, AZ-900 Azure Fundamentals", style, body)
 
@@ -285,11 +311,18 @@ def certs(theme):
 if __name__ == "__main__":
     for old in ASSETS.glob("*.svg"):
         old.unlink()
-    (ASSETS / "banner.svg").write_text(banner(), encoding="utf-8")
-    (ASSETS / "btn-portfolio.svg").write_text(button("Portfolio", ICON_WEB, "#14B8A6", "#3B82F6"), encoding="utf-8")
-    (ASSETS / "btn-linkedin.svg").write_text(button("LinkedIn", ICON_IN, "#0A66C2", "#7C3AED"), encoding="utf-8")
-    for theme in THEMES:
-        (ASSETS / f"certs-{theme}.svg").write_text(certs(theme), encoding="utf-8")
-        for key in TOOLS:
-            (ASSETS / f"card-{key}-{theme}.svg").write_text(card(key, theme), encoding="utf-8")
-    print("wrote", sorted(p.name for p in ASSETS.glob("*.svg")))
+    out = {
+        "banner.svg": banner(),
+        "certs.svg": certs(),
+        "card-reachsight.svg": tool_card("reachsight"),
+        "card-cryptosunset.svg": tool_card("cryptosunset"),
+        "btn-portfolio.svg": button("Portfolio", ICON_WEB, "#14B8A6", "#3B82F6"),
+        "btn-linkedin.svg": button("LinkedIn", ICON_IN, "#0A66C2", "#7C3AED"),
+        "btn-reachsight-web.svg": button("Website", ICON_WEB, "#14B8A6", "#0EA5E9", 150),
+        "btn-reachsight-code.svg": button("Code", ICON_GH, "#334155", "#0F172A", 130),
+        "btn-cryptosunset-web.svg": button("Website", ICON_WEB, "#F97316", "#DB2777", 150),
+        "btn-cryptosunset-code.svg": button("Code", ICON_GH, "#334155", "#0F172A", 130),
+    }
+    for name, text in out.items():
+        (ASSETS / name).write_text(text, encoding="utf-8")
+    print("wrote", sorted(out))
